@@ -79,4 +79,14 @@ public class User {
         this.passwordHash = newPasswordHash;
         this.updatedAt = Instant.now();
     }
+
+    public void updateProfile(String firstName, String lastName, LocalDate birthDate, String email) {
+        this.firstName = firstName.trim();
+        this.lastName = lastName.trim();
+        if (birthDate != null) {
+            this.birthDate = birthDate;
+        }
+        this.email = new EmailAddress(email);
+        this.updatedAt = Instant.now();
+    }
 }
