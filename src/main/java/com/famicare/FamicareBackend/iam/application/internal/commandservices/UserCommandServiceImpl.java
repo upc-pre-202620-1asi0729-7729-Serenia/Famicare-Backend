@@ -13,6 +13,7 @@ import com.famicare.FamicareBackend.iam.domain.model.events.UserRegisteredEvent;
 import com.famicare.FamicareBackend.iam.domain.model.valueobjects.Roles;
 import com.famicare.FamicareBackend.iam.infrastructure.persistence.jpa.RoleRepository;
 import com.famicare.FamicareBackend.iam.infrastructure.persistence.jpa.UserRepository;
+import com.famicare.FamicareBackend.iam.domain.model.commands.UpdateUserCommand;
 import com.famicare.FamicareBackend.shared.application.result.Result;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.springframework.context.ApplicationEventPublisher;
@@ -118,5 +119,37 @@ public class UserCommandServiceImpl implements UserCommandService {
         return userRepository.findByEmailValue(normalizedEmail)
                 .<Result<User, IamCommandFailure>>map(Result::logrado)
                 .orElseGet(() -> Result.fallido(new IamCommandFailure.UserNotFound()));
+    }
+
+    @Override
+    @Transactional
+    public Result<ImmutablePair<User, String>, IamCommandFailure> handle(UpdateUserCommand command) {
+        var userOpt = userRepository.findById(command.userId());
+        if (userOpt.isEmpty()) {
+            return Result.fallido(new IamCommandFailure.UserNotFound());
+        }
+
+        var user = userOpt.get();
+        String normalizedEmail = command.email().trim().toLowerCase();
+
+        if (!user.getEmail().value().equals(normalizedEmail)
+                && userRepository.existsByEmailValue(normalizedEmail)) {
+            return Result.fallido(new IamCommandFailure.EmailAlreadyExists());
+        }
+
+        user.updateProfile(
+                command.firstName(),
+                command.lastName(),
+                command.birthDate(),
+                normalizedEmail
+        );
+
+        if (command.password() != null && !command.password().isBlank()) {
+            user.updatePasswordHash(hashingService.encode(command.password()));
+        }
+
+        var savedUser = userRepository.save(user);
+        String refreshedToken = tokenService.generateToken(savedUser.getEmail().value());
+        return Result.logrado(ImmutablePair.of(savedUser, refreshedToken));
     }
 }

@@ -11,6 +11,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -67,5 +69,15 @@ public class GlobalExceptionHandler {
                 HttpStatusCode.valueOf(HttpStatus.FORBIDDEN.value()),
                 "Access Denied"
         );
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    ResponseEntity<ErrorResponse> handleResponseStatusException(ResponseStatusException exception) {
+        var body = ErrorResponse.create(
+                exception,
+                exception.getStatusCode(),
+                exception.getReason() != null ? exception.getReason() : exception.getMessage()
+        );
+        return ResponseEntity.status(exception.getStatusCode()).body(body);
     }
 }
