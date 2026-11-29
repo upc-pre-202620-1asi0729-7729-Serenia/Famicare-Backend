@@ -4,6 +4,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -42,8 +44,28 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     ErrorResponse handleException(IllegalArgumentException exception, Locale locale) {
         String messageKey = exception.getMessage() != null ? exception.getMessage() : "errors.found";
-        String message = Objects.requireNonNull(messageSource.getMessage(messageKey,null,messageKey, locale), messageKey);
+        String message = Objects.requireNonNull(messageSource.getMessage(messageKey, null, messageKey, locale), messageKey);
         log.warn("Argumento Ilegal: {}", message);
-        return ErrorResponse.create(exception, HttpStatusCode.valueOf(HttpStatus.BAD_REQUEST.value()),message);
+        return ErrorResponse.create(exception, HttpStatusCode.valueOf(HttpStatus.BAD_REQUEST.value()), message);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    ErrorResponse handleAuthenticationException(AuthenticationException exception) {
+        return ErrorResponse.create(
+                exception,
+                HttpStatusCode.valueOf(HttpStatus.UNAUTHORIZED.value()),
+                exception.getMessage() != null ? exception.getMessage() : "Unauthorized"
+        );
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    ErrorResponse handleAccessDeniedException(AccessDeniedException exception) {
+        return ErrorResponse.create(
+                exception,
+                HttpStatusCode.valueOf(HttpStatus.FORBIDDEN.value()),
+                "Access Denied"
+        );
     }
 }
