@@ -21,7 +21,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping(value = "/api/v1/authentication", produces = MediaType.APPLICATION_JSON_VALUE)
-@Tag(name = "Authentication")
+@Tag(name = "Authentication", description = "Sign-up, sign-in and password recovery endpoints")
 public class AuthenticationController {
 
     private final UserCommandService userCommandService;
@@ -61,7 +61,7 @@ public class AuthenticationController {
 
     @Operation(summary = "Request password recovery instructions")
     @PostMapping(value = "/reset-password", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity> resetPassword(
+    public ResponseEntity<?> resetPassword(
             @Valid @RequestBody ResetPasswordResource resource, Locale locale) {
         userCommandService.handle(new ResetPasswordCommand(resource.email())).fold(
                 u -> u,
@@ -70,7 +70,7 @@ public class AuthenticationController {
                 });
         return ResponseEntity.ok(Map.of(
                 "message",
-                "Si el e-mail está registrado, recibiras instrucciones para restablecer tu contraseña."
+                "Si el e-mail está registrado, recibirás instrucciones para restablecer tu contraseña."
         ));
     }
 
